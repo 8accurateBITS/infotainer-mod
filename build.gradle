@@ -1,61 +1,58 @@
 plugins {
-	id 'fabric-loom' version '1.4.+'
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'maven-publish'
 }
 
-sourceCompatibility = JavaVersion.VERSION_21
-targetCompatibility = JavaVersion.VERSION_21
-
-archivesBaseName = project.archives_base_name
 version = project.mod_version
 group = project.maven_group
 
+base {
+	archivesName = project.archives_base_name
+}
+
 repositories {
 	mavenCentral()
-	maven { url "https://maven.terraformersmc.com/releases" }
+	maven {
+		name = 'Terraformers'
+		url = 'https://maven.terraformersmc.com/releases'
+	}
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:26.2"
-	mappings loom.officialMojangMappings()
-	
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-	
-	// Mod Menu
-	modImplementation "com.terraformersmc:modmenu:${project.modmenu_version}"
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+	implementation "com.terraformersmc:modmenu:${project.modmenu_version}"
 }
 
 processResources {
-	inputs.property "version", project.version
-	inputs.property "mod_name", project.mod_name
-	inputs.property "mod_id", project.mod_id
-
+	def version = project.version
+	inputs.property "version", version
 	filesMatching("fabric.mod.json") {
-		expand "version": project.version,
-			"mod_name": project.mod_name,
-			"mod_id": project.mod_id
+		expand "version": version
 	}
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
+	it.options.release = 25
 }
 
 java {
 	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
 }
 
 jar {
-	from "LICENSE"
-}
-
-publishingWithBuildInfo = {
-	repositories {
-		maven {
-			directory = file("${buildDir}/repo")
-		}
+	from("LICENSE") {
+		rename { "${it}_${project.archives_base_name}" }
 	}
 }
 
-apply from: "build/publish.gradle"
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+}

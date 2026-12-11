@@ -1,35 +1,50 @@
 package com.infotainer;
 
-import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
+import com.infotainer.config.InfotainerConfigScreen;
+import com.infotainer.config.ModConfig;
+import com.infotainer.mixin.HudRenderMixin;
+import com.infotainer.util.TwitchApiClient;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
-import com.infotainer.config.ModConfig;
-import com.infotainer.util.TwitchApiClient;
-
-public class Infotainer implements ModInitializer {
+public class Infotainer implements ClientModInitializer {
     public static final String MOD_ID = "infotainer";
     public static final String MOD_NAME = "Infotainer";
 
-    private static KeyBinding settingsKeyBinding;
+    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(
+            Identifier.fromNamespaceAndPath(MOD_ID, "controls"));
+
+    private static final KeyMapping SETTINGS_KEY = new KeyMapping(
+            "key.infotainer.settings",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_I,
+            CATEGORY);
 
     @Override
-    public void onInitialize() {
+    public void onInitializeClient() {
         ModConfig.load();
         TwitchApiClient.initialize();
+
+        KeyMappingHelper.registerKeyMapping(SETTINGS_KEY);
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (SETTINGS_KEY.consumeClick()) {
+                client.gui.setScreen(new InfotainerConfigScreen(client.gui.screen()));
+            }
+        });
+
+        HudElementRegistry.addLast(
+                Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
+                HudRenderMixin::render);
     }
 
-    public static KeyBinding getSettingsKeyBinding() {
-        if (settingsKeyBinding == null) {
-            settingsKeyBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.infotainer.settings",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_I,
-                "category.infotainer"
-            ));
-        }
-        return settingsKeyBinding;
+    public static KeyMapping getSettingsKeyBinding() {
+        return SETTINGS_KEY;
     }
 }

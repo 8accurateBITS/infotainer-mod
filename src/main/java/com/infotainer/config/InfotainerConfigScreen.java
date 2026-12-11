@@ -1,21 +1,20 @@
 package com.infotainer.config;
 
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.CyclingButtonWidget;
-import net.minecraft.text.Text;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 public class InfotainerConfigScreen extends Screen {
     private final Screen parent;
-    private TextFieldWidget twitchChannelInput;
-    private TextFieldWidget twitchTokenInput;
-    private TextFieldWidget hudXInput;
-    private TextFieldWidget hudYInput;
+    private EditBox twitchChannelInput;
+    private EditBox twitchTokenInput;
+    private EditBox hudXInput;
+    private EditBox hudYInput;
 
     public InfotainerConfigScreen(Screen parent) {
-        super(Text.literal("Infotainer Settings"));
+        super(Component.literal("Infotainer Settings"));
         this.parent = parent;
     }
 
@@ -27,68 +26,81 @@ public class InfotainerConfigScreen extends Screen {
         int y = 30;
         int spacing = 30;
 
-        twitchChannelInput = new TextFieldWidget(this.textRenderer, 220, y, 150, 20, Text.literal("Twitch Channel"));
-        twitchChannelInput.setText(config.twitchChannelName);
-        this.addSelectableChild(twitchChannelInput);
-        this.setFocused(twitchChannelInput);
+        twitchChannelInput = new EditBox(this.font, 220, y, 150, 20, Component.literal("Twitch Channel"));
+        twitchChannelInput.setValue(config.twitchChannelName);
+        this.addRenderableWidget(twitchChannelInput);
+        this.setInitialFocus(twitchChannelInput);
 
         y += spacing;
 
-        twitchTokenInput = new TextFieldWidget(this.textRenderer, 220, y, 150, 20, Text.literal("OAuth Token"));
-        twitchTokenInput.setText(config.twitchOAuthToken);
-        this.addSelectableChild(twitchTokenInput);
+        twitchTokenInput = new EditBox(this.font, 220, y, 150, 20, Component.literal("OAuth Token"));
+        twitchTokenInput.setValue(config.twitchOAuthToken);
+        twitchTokenInput.setMaxLength(512);
+        this.addRenderableWidget(twitchTokenInput);
 
         y += spacing;
 
-        hudXInput = new TextFieldWidget(this.textRenderer, 220, y, 150, 20, Text.literal("X Position"));
-        hudXInput.setText(String.valueOf(config.hudX));
-        this.addSelectableChild(hudXInput);
+        hudXInput = new EditBox(this.font, 220, y, 150, 20, Component.literal("X Position"));
+        hudXInput.setValue(String.valueOf(config.hudX));
+        this.addRenderableWidget(hudXInput);
 
         y += spacing;
 
-        hudYInput = new TextFieldWidget(this.textRenderer, 220, y, 150, 20, Text.literal("Y Position"));
-        hudYInput.setText(String.valueOf(config.hudY));
-        this.addSelectableChild(hudYInput);
+        hudYInput = new EditBox(this.font, 220, y, 150, 20, Component.literal("Y Position"));
+        hudYInput.setValue(String.valueOf(config.hudY));
+        this.addRenderableWidget(hudYInput);
 
         y += spacing + 10;
 
-        this.addDrawableChild(new ButtonWidget.Builder(
-            Text.literal(config.showDateTime ? "✓ Show Date/Time" : "✗ Show Date/Time"),
-            button -> config.showDateTime = !config.showDateTime
-        ).position(10, y).width(200).build());
+        this.addRenderableWidget(Button.builder(
+                Component.literal(config.showDateTime ? "Show Date/Time: ON" : "Show Date/Time: OFF"),
+                button -> {
+                    config.showDateTime = !config.showDateTime;
+                    button.setMessage(Component.literal(
+                            config.showDateTime ? "Show Date/Time: ON" : "Show Date/Time: OFF"));
+                }
+        ).bounds(10, y, 200, 20).build());
 
-        this.addDrawableChild(new ButtonWidget.Builder(
-            Text.literal(config.showTwitchFollowers ? "✓ Show Twitch" : "✗ Show Twitch"),
-            button -> config.showTwitchFollowers = !config.showTwitchFollowers
-        ).position(220, y).width(200).build());
+        this.addRenderableWidget(Button.builder(
+                Component.literal(config.showTwitchFollowers ? "Show Twitch: ON" : "Show Twitch: OFF"),
+                button -> {
+                    config.showTwitchFollowers = !config.showTwitchFollowers;
+                    button.setMessage(Component.literal(
+                            config.showTwitchFollowers ? "Show Twitch: ON" : "Show Twitch: OFF"));
+                }
+        ).bounds(220, y, 200, 20).build());
 
         y += spacing;
 
-        this.addDrawableChild(new ButtonWidget.Builder(
-            Text.literal(config.showWeather ? "✓ Show Weather" : "✗ Show Weather"),
-            button -> config.showWeather = !config.showWeather
-        ).position(10, y).width(200).build());
+        this.addRenderableWidget(Button.builder(
+                Component.literal(config.showWeather ? "Show Weather: ON" : "Show Weather: OFF"),
+                button -> {
+                    config.showWeather = !config.showWeather;
+                    button.setMessage(Component.literal(
+                            config.showWeather ? "Show Weather: ON" : "Show Weather: OFF"));
+                }
+        ).bounds(10, y, 200, 20).build());
 
         y += spacing + 20;
 
-        this.addDrawableChild(new ButtonWidget.Builder(
-            Text.literal("Save"),
-            button -> saveSettings()
-        ).position(this.width / 2 - 105, y).width(100).build());
+        this.addRenderableWidget(Button.builder(
+                Component.literal("Save"),
+                button -> saveSettings()
+        ).bounds(this.width / 2 - 105, y, 100, 20).build());
 
-        this.addDrawableChild(new ButtonWidget.Builder(
-            Text.literal("Done"),
-            button -> this.close()
-        ).position(this.width / 2 + 5, y).width(100).build());
+        this.addRenderableWidget(Button.builder(
+                Component.literal("Done"),
+                button -> this.onClose()
+        ).bounds(this.width / 2 + 5, y, 100, 20).build());
     }
 
     private void saveSettings() {
         ModConfig.ConfigData config = ModConfig.get();
-        config.twitchChannelName = twitchChannelInput.getText();
-        config.twitchOAuthToken = twitchTokenInput.getText();
+        config.twitchChannelName = twitchChannelInput.getValue();
+        config.twitchOAuthToken = twitchTokenInput.getValue();
         try {
-            config.hudX = Integer.parseInt(hudXInput.getText());
-            config.hudY = Integer.parseInt(hudYInput.getText());
+            config.hudX = Integer.parseInt(hudXInput.getValue());
+            config.hudY = Integer.parseInt(hudYInput.getValue());
         } catch (NumberFormatException e) {
             // Keep old values
         }
@@ -96,9 +108,14 @@ public class InfotainerConfigScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context);
-        super.render(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        this.extractBackground(graphics, mouseX, mouseY, delta);
+        graphics.centeredText(this.font, this.title, this.width / 2, 10, 0xFFFFFFFF);
+        graphics.text(this.font, "Twitch Channel", 10, 36, 0xFFFFFFFF, true);
+        graphics.text(this.font, "OAuth Token", 10, 66, 0xFFFFFFFF, true);
+        graphics.text(this.font, "HUD X Position", 10, 96, 0xFFFFFFFF, true);
+        graphics.text(this.font, "HUD Y Position", 10, 126, 0xFFFFFFFF, true);
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
     @Override
@@ -107,8 +124,8 @@ public class InfotainerConfigScreen extends Screen {
     }
 
     @Override
-    public void close() {
+    public void onClose() {
         saveSettings();
-        this.client.setScreen(this.parent);
+        this.minecraft.gui.setScreen(this.parent);
     }
 }

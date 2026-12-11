@@ -1,23 +1,20 @@
 package com.infotainer.util;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 public class WeatherUtil {
     public static String getWeatherInfo() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.world == null) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null) {
             return "No weather";
         }
 
-        boolean raining = client.world.isRaining();
-        boolean thundering = client.world.isThundering();
-
-        if (thundering) {
-            return "⚡ Thunderstorm";
-        } else if (raining) {
-            return "🌧️ Raining";
+        if (client.level.isThundering()) {
+            return "Thunderstorm";
+        } else if (client.level.isRaining()) {
+            return "Raining";
         } else {
-            return "☀️ Clear";
+            return "Clear";
         }
     }
 }
