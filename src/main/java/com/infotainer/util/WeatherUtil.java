@@ -2,10 +2,13 @@ package com.infotainer.util;
 
 import net.minecraft.client.Minecraft;
 
-public class WeatherUtil {
+public final class WeatherUtil {
+    private WeatherUtil() {
+    }
+
     public static String getWeatherInfo() {
         Minecraft client = Minecraft.getInstance();
-        if (client.level == null) {
+        if (client.level == null || !client.level.canHaveWeather()) {
             return "No weather";
         }
 

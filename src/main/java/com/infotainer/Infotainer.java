@@ -34,7 +34,11 @@ public class Infotainer implements ClientModInitializer {
         KeyMappingHelper.registerKeyMapping(SETTINGS_KEY);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            boolean pressed = false;
             while (SETTINGS_KEY.consumeClick()) {
+                pressed = true;
+            }
+            if (pressed && !(client.gui.screen() instanceof InfotainerConfigScreen)) {
                 client.gui.setScreen(new InfotainerConfigScreen(client.gui.screen()));
             }
         });
