@@ -61,4 +61,4 @@ Settings are saved to `config/infotainer.json`
 
 ## Automated builds
 
-Every push to `main` is built automatically with GitHub Actions. The resulting jar is published in the repository's Releases tab.
+Every push to `main` is built automatically with GitHub Actions. The resulting jar is published in the repository's Releases tab. Builds are versioned automatically as `YYYY.MM.DD-<short-sha>`, matching the release tag, so the jar name and the in-game mod version always show which commit they came from.

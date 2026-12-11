@@ -3,7 +3,16 @@ plugins {
 	id 'maven-publish'
 }
 
-version = project.mod_version
+// Derive the version from the build date and commit, matching the
+// GitHub Release tag (YYYY.MM.DD-<short-sha>). Falls back to the
+// mod_version property when git metadata is unavailable.
+def gitShortSha = providers.exec {
+	commandLine 'git', 'rev-parse', '--short', 'HEAD'
+}.standardOutput.asText.map { it.trim() }.orElse('')
+
+version = gitShortSha.map { sha ->
+	sha ? "${java.time.LocalDate.now(java.time.ZoneOffset.UTC).format(java.time.format.DateTimeFormatter.ofPattern('yyyy.MM.dd'))}-${sha}" : project.mod_version
+}.get()
 group = project.maven_group
 
 base {
