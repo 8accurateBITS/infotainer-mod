@@ -1,52 +1,45 @@
 package com.infotainer.mixin;
 
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import net.minecraft.client.gui.hud.InGameHud;
-import net.minecraft.client.gui.DrawContext;
-
 import com.infotainer.config.ModConfig;
 import com.infotainer.util.DateTimeUtil;
 import com.infotainer.util.TwitchApiClient;
 import com.infotainer.util.WeatherUtil;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
-@Mixin(InGameHud.class)
-public class HudRenderMixin {
-
-    @Inject(method = "render", at = @At("TAIL"))
-    private void onHudRender(DrawContext context, float tickDelta, CallbackInfo ci) {
-        renderInfotainerHud(context);
+/**
+ * Renders the Infotainer HUD through Fabric API's HUD element registry.
+ * The class name is kept from the original mixin-based implementation.
+ */
+public final class HudRenderMixin {
+    private HudRenderMixin() {
     }
 
-    private void renderInfotainerHud(DrawContext context) {
+    public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.gui.hud.isHidden() || client.level == null) {
+            return;
+        }
+
         ModConfig.ConfigData config = ModConfig.get();
-        int textColor = 0xFFFFFF;
         int lineHeight = 12;
         int x = config.hudX;
         int y = config.hudY;
 
-        String[] lines = getHudLines();
-        
-        for (int i = 0; i < lines.length; i++) {
-            if (lines[i] != null && !lines[i].isEmpty()) {
-                context.drawTextWithBackground(
-                    net.minecraft.client.MinecraftClient.getInstance().textRenderer,
-                    lines[i],
-                    x,
-                    y + (i * lineHeight),
-                    textColor,
-                    0x00000000
-                );
+        List<String> lines = getHudLines(config);
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
+            if (line != null && !line.isEmpty()) {
+                graphics.text(client.font, line, x, y + (i * lineHeight), 0xFFFFFFFF, true);
             }
         }
     }
 
-    private String[] getHudLines() {
-        ModConfig.ConfigData config = ModConfig.get();
-        java.util.List<String> lines = new java.util.ArrayList<>();
+    private static List<String> getHudLines(ModConfig.ConfigData config) {
+        List<String> lines = new ArrayList<>();
 
         if (config.showDateTime) {
             lines.add(DateTimeUtil.getCurrentDateTime());
@@ -55,7 +48,7 @@ public class HudRenderMixin {
         if (config.showTwitchFollowers && !config.twitchChannelName.isEmpty()) {
             long followers = TwitchApiClient.getFollowerCount(config.twitchChannelName);
             if (followers >= 0) {
-                lines.add("👥 Followers: " + followers);
+                lines.add("Followers: " + followers);
             }
         }
 
@@ -63,6 +56,6 @@ public class HudRenderMixin {
             lines.add(WeatherUtil.getWeatherInfo());
         }
 
-        return lines.toArray(new String[0]);
+        return lines;
     }
 }
